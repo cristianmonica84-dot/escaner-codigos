@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escaner de codigos</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>body{font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:16px}label{display:block;margin-top:12px;font-weight:600}input,select,textarea{width:100%;font-size:18px;padding:10px;box-sizing:border-box}button{width:100%;font-size:20px;padding:14px;margin-top:14px;background:#1a73e8;color:#fff;border:0;border-radius:8px}#reader{width:100%}#estado{margin-top:12px;font-size:16px}</style>
+</head><body>
+<h2>Escaner</h2>
+<button id="iniciar" type="button">Abrir camara</button>
+<div id="reader"></div>
+<label>Codigo escaneado</label><input id="codigo" placeholder="Escanee o escriba">
+<label>Tipo</label><select id="tipo"><option>Bodega</option><option>Medidor</option></select>
+<label>Formato</label><input id="formato" readonly>
+<label>Cantidad o lectura</label><input id="cantidad" inputmode="decimal">
+<label>Usuario</label><input id="usuario">
+<label>Notas</label><textarea id="notas" rows="2"></textarea>
+<button id="guardar" type="button">Guardar</button>
+<div id="estado"></div>
+<script>
+var URL_SCRIPT = "https://script.google.com/macros/s/AKfycbxPDO2cQiQFWlbYus8_Q43zfLT2oROnYz0QP_XtWToDbHCUs7Sarb9EI0PjYsZ8_TX0/exec";
+var TOKEN = "tok-prueba-K8v2Zq41";
+var scanner = null;
+document.getElementById("iniciar").onclick = function () {
+  if (scanner) return;
+  scanner = new Html5Qrcode("reader");
+  scanner.start({facingMode: "environment"}, {fps: 10, qrbox: {width: 280, height: 120}}, function (texto, resultado) {
+    document.getElementById("codigo").value = texto;
+    document.getElementById("formato").value = resultado.result.format.formatName;
+  }).catch(function (e) { document.getElementById("estado").textContent = "No se pudo abrir la camara: " + e; });
+};
+document.getElementById("guardar").onclick = function () {
+  var datos = {
+    token: TOKEN, hoja: "Escaneos",
+    tipo: document.getElementById("tipo").value,
+    codigo: document.getElementById("codigo").value,
+    formato: document.getElementById("formato").value,
+    cantidad: document.getElementById("cantidad").value,
+    usuario: document.getElementById("usuario").value,
+    notas: document.getElementById("notas").value
+  };
+  document.getElementById("estado").textContent = "Guardando...";
+  fetch(URL_SCRIPT, {method: "POST", mode: "no-cors", headers: {"Content-Type": "text/plain"}, body: JSON.stringify(datos)})
+    .then(function () { document.getElementById("estado").textContent = "Enviado. Revise la hoja."; })
+    .catch(function (e) { document.getElementById("estado").textContent = "Error: " + e; });
+};
+</script>
+</body></html>
